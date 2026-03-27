@@ -5,6 +5,7 @@ import android.util.Log
 import com.example.demo_ai_even.bluetooth.BleChannelHelper
 import com.example.demo_ai_even.bluetooth.BleManager
 import com.example.demo_ai_even.cpp.Cpp
+import com.example.demo_ai_even.speech.SpeechStreamRecognizer
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -15,6 +16,7 @@ class MainActivity: FlutterActivity(), EventChannel.StreamHandler {
         super.onCreate(savedInstanceState)
         Cpp.init()
         BleManager.instance.initBluetooth(this)
+        SpeechStreamRecognizer.init(this)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -32,6 +34,11 @@ class MainActivity: FlutterActivity(), EventChannel.StreamHandler {
     override fun onCancel(arguments: Any?) {
         Log.i(this::class.simpleName,"EventChannel.StreamHandler - OnCancel: arguments = $arguments")
         BleChannelHelper.removeEventSink(arguments as String?)
+    }
+
+    override fun onDestroy() {
+        SpeechStreamRecognizer.destroy()
+        super.onDestroy()
     }
 
 }

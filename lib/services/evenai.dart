@@ -5,6 +5,7 @@ import 'package:demo_ai_even/ble_manager.dart';
 import 'package:demo_ai_even/controllers/evenai_model_controller.dart';
 import 'package:demo_ai_even/services/api_services_deepseek.dart';
 import 'package:demo_ai_even/services/proto.dart';
+import 'package:demo_ai_even/services/simulator_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -67,6 +68,9 @@ class EvenAI {
   EvenAI._(); 
 
   void startListening() {
+    if (BleManager.isMockMode) {
+      return;
+    }
     combinedText = '';
     _eventSpeechRecognizeChannel.listen((event) {
       var txt = event["script"] as String;
@@ -154,6 +158,34 @@ class EvenAI {
     isEvenAISyncing.value = false;
     saveQuestionItem(combinedText, answer);
     startSendReply(answer);
+  }
+
+  Future<void> runMockSession() async {
+    if (!BleManager.isMockMode) {
+      return;
+    }
+
+    clear();
+    combinedText = SimulatorData.evenAiQuestion;
+    isRunning = true;
+    isEvenAISyncing.value = true;
+    updateDynamicText('Simulating Even AI request...');
+
+    await Future.delayed(const Duration(milliseconds: 700));
+    updateDynamicText(
+      '${SimulatorData.evenAiQuestion}\n\nGenerating simulated answer...',
+    );
+
+    await Future.delayed(const Duration(milliseconds: 900));
+    isEvenAISyncing.value = false;
+    updateDynamicText(
+      '${SimulatorData.evenAiQuestion}\n\n${SimulatorData.evenAiAnswer}',
+    );
+    saveQuestionItem(
+      SimulatorData.evenAiQuestion,
+      SimulatorData.evenAiAnswer,
+    );
+    await startSendReply(SimulatorData.evenAiAnswer);
   }
 
   void saveQuestionItem(String title, String content) {

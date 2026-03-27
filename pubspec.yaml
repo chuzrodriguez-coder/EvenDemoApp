@@ -43,7 +43,7 @@ dependencies:
   # crc
   crclib: ^3.0.0
   # Toast - https://pub.dev/packages/fluttertoast
-  fluttertoast: ^8.2.8
+  fluttertoast: ^9.0.0
 
 
 dev_dependencies:

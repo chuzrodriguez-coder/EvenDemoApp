@@ -18,6 +18,7 @@ import android.widget.Toast
 import com.example.demo_ai_even.cpp.Cpp
 import com.example.demo_ai_even.model.BleDevice
 import com.example.demo_ai_even.model.BlePairDevice
+import com.example.demo_ai_even.speech.SpeechStreamRecognizer
 import com.example.demo_ai_even.utils.ByteUtil
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
@@ -320,9 +321,7 @@ class BleManager private constructor() {
                 if (isMicData) {
                     val lc3 = value.copyOfRange(2, 202)
                     val pcmData = Cpp.decodeLC3(lc3)!!//200
-
-                    // TODO 
-                    // to implement the pcmData for asr in AI answer
+                    SpeechStreamRecognizer.appendPCMData(pcmData)
                     Log.d(this::class.simpleName,"============Lc3 data = $lc3, Pcm = $pcmData")
                 }
                 BleChannelHelper.bleReceive(mapOf(

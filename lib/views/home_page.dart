@@ -20,6 +20,10 @@ class _HomePageState extends State<HomePage> {
   Timer? scanTimer;
   bool isScanning = false;
 
+  String get _statusText => BleManager.isMockMode
+      ? 'Desktop simulator enabled. Scan and connect to the mock glasses to exercise the UI flows.'
+      : 'This build talks to physical glasses over mobile BLE.';
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +50,54 @@ class _HomePageState extends State<HomePage> {
       setState(() => isScanning = false);
     }
   }
+
+  Widget simulatorCard() => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEFF5E8),
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Simulator Mode',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(_statusText),
+            if (BleManager.get().isConnected) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: () async {
+                      await EvenAI.get.runMockSession();
+                    },
+                    child: const Text('Simulate Even AI'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      EvenAI.get.lastPageByTouchpad();
+                    },
+                    child: const Text('Prev Page'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      EvenAI.get.nextPageByTouchpad();
+                    },
+                    child: const Text('Next Page'),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
 
   Widget blePairedList() => Expanded(
         child: ListView.separated(
@@ -115,6 +167,7 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
+              if (BleManager.isMockMode) simulatorCard(),
               GestureDetector(
                 onTap: () async {
                   if (BleManager.get().getConnectionStatus() ==
@@ -156,8 +209,9 @@ class _HomePageState extends State<HomePage> {
                       child: SingleChildScrollView(
                         child: StreamBuilder<String>(
                           stream: EvenAI.textStream,
-                          initialData:
-                              "Press and hold left TouchBar to engage Even AI.",
+                          initialData: BleManager.isMockMode
+                              ? 'Use the simulator controls above to trigger an Even AI session.'
+                              : "Press and hold left TouchBar to engage Even AI.",
                           builder: (context, snapshot) => Obx(
                             () => EvenAI.isEvenAISyncing.value
                                 ? const SizedBox(

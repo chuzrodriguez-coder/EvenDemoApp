@@ -3,6 +3,7 @@ import 'package:demo_ai_even/app.dart';
 import 'package:demo_ai_even/services/ble.dart';
 import 'package:demo_ai_even/services/evenai.dart';
 import 'package:demo_ai_even/services/proto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 typedef SendResultParse = bool Function(Uint8List value);
@@ -23,6 +24,11 @@ class BleManager {
   static const methodSend = "send";
   static const _eventBleReceive = "eventBleReceive";
   static const _channel = MethodChannel('method.bluetooth');
+  static const _mockLeftName = 'Even G1 Left Simulator';
+  static const _mockRightName = 'Even G1 Right Simulator';
+
+  static bool get isMockMode => get()._isMockMode;
+  final bool _isMockMode = _shouldUseMockMode();
   
   final eventBleReceive = const EventChannel(_eventBleReceive)
       .receiveBroadcastStream(_eventBleReceive)
@@ -36,13 +42,42 @@ class BleManager {
 
   void _init() {}
 
+  static bool _shouldUseMockMode() {
+    if (kIsWeb) {
+      return true;
+    }
+
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+      case TargetPlatform.iOS:
+        return false;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return true;
+    }
+  }
+
   void startListening() {
+    if (_isMockMode) {
+      return;
+    }
     eventBleReceive.listen((res) {
       _handleReceivedData(res);
     });
   }
 
   Future<void> startScan() async {
+    if (_isMockMode) {
+      pairedGlasses.clear();
+      _onPairedGlassesFound({
+        'channelNumber': 'SIM-01',
+        'leftDeviceName': _mockLeftName,
+        'rightDeviceName': _mockRightName,
+      });
+      return;
+    }
     try {
       await _channel.invokeMethod('startScan');
     } catch (e) {
@@ -51,6 +86,9 @@ class BleManager {
   }
 
   Future<void> stopScan() async {
+    if (_isMockMode) {
+      return;
+    }
     try {
       await _channel.invokeMethod('stopScan');
     } catch (e) {
@@ -59,6 +97,13 @@ class BleManager {
   }
 
   Future<void> connectToGlasses(String deviceName) async {
+    if (_isMockMode) {
+      _onGlassesConnected({
+        'leftDeviceName': _mockLeftName,
+        'rightDeviceName': _mockRightName,
+      });
+      return;
+    }
     try {
       await _channel.invokeMethod('connectToGlasses', {'deviceName': deviceName});
       connectionStatus = 'Connecting...';
@@ -68,6 +113,9 @@ class BleManager {
   }
 
   void setMethodCallHandler() {
+    if (_isMockMode) {
+      return;
+    }
     _channel.setMethodCallHandler(_methodCallHandler);
   }
 
@@ -216,7 +264,33 @@ class BleManager {
   }
 
   static Future<T?> invokeMethod<T>(String method, [dynamic params]) {
+    if (get()._isMockMode) {
+      return Future.value(null);
+    }
     return _channel.invokeMethod(method, params);
+  }
+
+  BleReceive _mockReceive(Uint8List data, String lr) {
+    final receive = BleReceive();
+    receive.lr = lr;
+
+    switch (data[0].toInt()) {
+      case 0x25:
+        final seq = data.length > 5 ? data[5] : 0;
+        receive.data = Uint8List.fromList([0x25, 0x06, 0x00, seq, 0x04, seq]);
+        return receive;
+      case 0x34:
+        final serial = 'SIM${lr}123456789012'.codeUnits;
+        receive.data = Uint8List.fromList([0x34, 0xc9, ...serial]);
+        return receive;
+      case 0x0E:
+        final enable = data.length > 1 ? data[1] : 0x01;
+        receive.data = Uint8List.fromList([0x0E, 0xc9, enable]);
+        return receive;
+      default:
+        receive.data = Uint8List.fromList([data[0], 0xc9]);
+        return receive;
+    }
   }
 
   static Future<BleReceive> requestRetry(
@@ -276,6 +350,10 @@ class BleManager {
   static Future sendData(Uint8List data,
       {String? lr, Map<String, dynamic>? other, int secondDelay = 100}) async {
 
+    if (get()._isMockMode) {
+      return true;
+    }
+
     var params = <String, dynamic>{
       'data': data,
     };
@@ -312,6 +390,12 @@ class BleManager {
       bool useNext = false}) async {
 
     var lr0 = lr ?? Proto.lR();
+
+    if (get()._isMockMode) {
+      await Future.delayed(const Duration(milliseconds: 40));
+      return get()._mockReceive(data, lr0);
+    }
+
     var completer = Completer<BleReceive>();
     String cmd = "$lr0${data[0].toRadixString(16).padLeft(2, '0')}";
 
@@ -354,9 +438,10 @@ class BleManager {
   }
 
   static bool isBothConnected() {
-    //return isConnectedL() && isConnectedR();
+    if (get()._isMockMode) {
+      return get().isConnected;
+    }
 
-    // todo
     return true;
   }
 

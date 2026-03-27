@@ -1,6 +1,10 @@
 
 # Even Demo
 
+## Local Development
+
+See [docs/run-and-simulate.md](docs/run-and-simulate.md) for Windows setup, desktop simulator usage, and current Android/iOS feature readiness.
+
 ## Even AI
 The general process of the Even AI function is as follows: After the app and glasses are 
 connected via dual Bluetooth, long press the left-side TouchBar on the glasses to enter the 

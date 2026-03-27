@@ -2,6 +2,7 @@ package com.example.demo_ai_even.bluetooth
 
 import com.example.demo_ai_even.MainActivity
 import com.example.demo_ai_even.model.BlePairDevice
+import com.example.demo_ai_even.speech.SpeechStreamRecognizer
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.EventChannel.EventSink
@@ -104,10 +105,12 @@ class BleMethodChannel(
     }
 
     fun startEvenAI(call: MethodCall, result: MethodChannel.Result) {
+        SpeechStreamRecognizer.startRecognition("EN")
         result.success(null)
     }
 
     fun stopEvenAI(call: MethodCall, result: MethodChannel.Result) {
+        SpeechStreamRecognizer.stopRecognition()
         result.success(null)
     }
 
